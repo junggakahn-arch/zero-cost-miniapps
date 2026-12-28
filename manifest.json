@@ -1,0 +1,16 @@
+{
+  "name": "0원 생활 미니앱 5종 모음",
+  "short_name": "0원 미니앱",
+  "description": "서버비 0원 한국 생활경제 · 창작 인기 미니앱 5종 (전세 안전, 3분 진료, 더치페이, 메뉴 마진, 집중 타이머)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#b83b2e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

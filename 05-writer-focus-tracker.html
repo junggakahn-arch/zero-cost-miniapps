@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>창작자 25분 집중 타이머 &amp; 글쓰기 잔디 트래커</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f3f6f4; --bg-d: #111613;
+    --card-l: #ffffff; --card-d: #18201b;
+    --sub-l: #e7efe9; --sub-d: #212c25;
+    --ink-l: #18221c; --ink-d: #ecf3ee;
+    --muted-l: #56685d; --muted-d: #93a89b;
+    --border-l: #d4e0d8; --border-d: #2b3b31;
+    --brand-l: #1e7d4c; --brand-d: #4bc986;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 56px; container-type: inline-size; }
+  header {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+  h1 { margin: 0 0 4px; font-size: clamp(1.3rem, 1rem + 1.4vw, 1.7rem); }
+  header p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @container (min-width: 720px) {
+    .grid { grid-template-columns: 0.9fr 1.1fr; align-items: start; }
+  }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  .timer-face {
+    text-align: center; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 16px; margin-bottom: 12px;
+  }
+  .clock { font-size: clamp(2.4rem, 1.8rem + 2.5vw, 3.4rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+  .presets, .btn-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .btn {
+    background: var(--brand); color: #fff; border: 0; padding: 9px 16px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn.ghost { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+  .btn.active { outline: 2px solid var(--brand); }
+  textarea {
+    width: 100%; min-height: 220px; padding: 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 15px; line-height: 1.8; font-family: inherit; resize: vertical;
+  }
+  .stats-row {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 13px; color: var(--muted); margin: 8px 0 10px; font-variant-numeric: tabular-nums;
+  }
+  progress { width: 100%; height: 10px; margin-bottom: 12px; }
+  .heat-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px;
+  }
+  .cell {
+    aspect-ratio: 1; border-radius: 6px; background: var(--sub);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .cell.lv1 { background: color-mix(in srgb, var(--brand) 28%, var(--sub)); color: var(--ink); }
+  .cell.lv2 { background: color-mix(in srgb, var(--brand) 58%, var(--sub)); color: #fff; }
+  .cell.lv3 { background: var(--brand); color: #fff; font-weight: 700; }
+  .cell.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .goal-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+  .goal-bar input { width: 96px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-family: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:10px;"><a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none;">← 0원 미니앱 5종 허브</a></div>
+  <header>
+    <div class="kicker">0원 창작자 · 집필 루틴 미니앱</div>
+    <h1>창작자 25분 집중 타이머 &amp; 글쓰기 잔디 트래커</h1>
+    <p>뽀모도로 타이머, 0원 백색소음(빗소리 합성), 실시간 원고지 매수 계산, 최근 35일 글쓰기 잔디를 로그인 없이 로컬에 자동 저장합니다.</p>
+  </header>
+
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <section class="card">
+        <h2>1. 집중 타이머 &amp; 빗소리 앰비언트</h2>
+        <div class="timer-face">
+          <div id="modeLabel" style="font-size:12.5px;color:var(--brand);font-weight:700;margin-bottom:4px;">집중 세션</div>
+          <div class="clock" id="clock">25:00</div>
+          <div class="presets">
+            <button type="button" class="btn ghost" onclick="setMin(25, '집중 세션')">25분 집중</button>
+            <button type="button" class="btn ghost" onclick="setMin(50, '딥워크 세션')">50분 딥워크</button>
+            <button type="button" class="btn ghost" onclick="setMin(5, '짧은 휴식')">5분 휴식</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="startBtn" onclick="toggleTimer()">시작</button>
+            <button type="button" class="btn ghost" onclick="resetTimer()">초기화</button>
+            <button type="button" class="btn ghost" id="rainBtn" onclick="toggleRain()">빗소리 OFF</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. 최근 35일 글쓰기 잔디</h2>
+        <div class="stats-row" style="margin-top:0;">
+          <span>오늘 기록: <strong id="todaySaved">0자</strong></span>
+          <span>누적: <strong id="totalSaved">0자</strong></span>
+          <span>연속 달성: <strong id="streakVal">0일</strong></span>
+        </div>
+        <div class="heat-grid" id="heatGrid"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>3. 오늘의 초고 메모장</h2>
+      <div class="goal-bar">
+        <label for="dailyGoal">일일 목표:</label>
+        <input id="dailyGoal" type="number" min="100" step="100" value="1500" oninput="updateCount()" />
+        <span>자</span>
+        <span style="margin-left:auto;font-weight:700;color:var(--brand);" id="pctOut">0%</span>
+      </div>
+      <progress id="goalProg" max="100" value="0"></progress>
+      <textarea id="draft" placeholder="오늘의 문장을 편하게 적어 보세요. 입력 내용은 브라우저에 자동 임시저장됩니다." oninput="updateCount()"></textarea>
+      <div class="stats-row">
+        <span>공백 포함 <strong id="cAll">0</strong>자 · 공백 제외 <strong id="cNo">0</strong>자</span>
+        <span>200자 원고지 약 <strong id="manuscript">0.0</strong>매</span>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;">
+        <button type="button" class="btn" id="logBtn" onclick="commitToday()">오늘 잔디에 기록 저장</button>
+        <button type="button" class="btn ghost" onclick="downloadTxt()">TXT 저장</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const KEY = "miniapp_writer_v1";
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+let store = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  goal: 1500,
+  draft: "",
+  history: {}
+};
+
+// Timer state
+let totalSec = 25 * 60, leftSec = 25 * 60, timerId = null;
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+function setMin(m, label) {
+  stopTimer();
+  totalSec = m * 60; leftSec = totalSec;
+  document.getElementById("modeLabel").textContent = label;
+  document.getElementById("clock").textContent = fmtTime(leftSec);
+}
+function stopTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  document.getElementById("startBtn").textContent = "시작";
+}
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
+      g.gain.linearRampToValueAtTime(0.14, ctx.currentTime + i * 0.16 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.7);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.16); o.stop(ctx.currentTime + i * 0.16 + 0.75);
+    });
+  } catch (e) {}
+}
+function toggleTimer() {
+  if (timerId) { stopTimer(); return; }
+  document.getElementById("startBtn").textContent = "일시정지";
+  timerId = setInterval(() => {
+    leftSec--;
+    document.getElementById("clock").textContent = fmtTime(Math.max(0, leftSec));
+    if (leftSec <= 0) {
+      stopTimer();
+      playChime();
+      document.getElementById("modeLabel").textContent = "세션 완료! 수고하셨습니다";
+    }
+  }, 1000);
+}
+function resetTimer() {
+  stopTimer();
+  leftSec = totalSec;
+  document.getElementById("clock").textContent = fmtTime(leftSec);
+}
+
+// 0-won Rain/Brown-Noise Ambient Synth
+let rainCtx = null, rainOn = false;
+function toggleRain() {
+  const btn = document.getElementById("rainBtn");
+  if (rainOn) {
+    if (rainCtx) { try { rainCtx.close(); } catch(e){} rainCtx = null; }
+    rainOn = false;
+    btn.textContent = "빗소리 OFF";
+    btn.classList.remove("active");
+    return;
+  }
+  rainCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const bufSize = rainCtx.sampleRate * 2;
+  const buf = rainCtx.createBuffer(1, bufSize, rainCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < bufSize; i++) {
+    const white = Math.random() * 2 - 1;
+    data[i] = (last + 0.04 * white) / 1.04;
+    last = data[i];
+    data[i] *= 2.2;
+  }
+  const src = rainCtx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  const filt = rainCtx.createBiquadFilter();
+  filt.type = "lowpass"; filt.frequency.value = 850;
+  const gain = rainCtx.createGain();
+  gain.gain.value = 0.14;
+  src.connect(filt); filt.connect(gain); gain.connect(rainCtx.destination);
+  src.start();
+  rainOn = true;
+  btn.textContent = "빗소리 ON";
+  btn.classList.add("active");
+}
+
+function updateCount() {
+  const txt = document.getElementById("draft").value;
+  const goal = Math.max(100, Number(document.getElementById("dailyGoal").value) || 1500);
+  store.draft = txt; store.goal = goal;
+  localStorage.setItem(KEY, JSON.stringify(store));
+  const cAll = txt.length;
+  const cNo = txt.replace(/\s+/g, "").length;
+  const pct = Math.min(100, Math.round((cAll / goal) * 100));
+  document.getElementById("cAll").textContent = cAll.toLocaleString();
+  document.getElementById("cNo").textContent = cNo.toLocaleString();
+  document.getElementById("manuscript").textContent = (cAll / 200).toFixed(1);
+  document.getElementById("pctOut").textContent = pct + "%";
+  document.getElementById("goalProg").value = pct;
+}
+
+function commitToday() {
+  const cAll = document.getElementById("draft").value.length;
+  const key = todayISO();
+  store.history[key] = Math.max(store.history[key] || 0, cAll);
+  localStorage.setItem(KEY, JSON.stringify(store));
+  renderHeat();
+  const btn = document.getElementById("logBtn");
+  btn.textContent = `저장됨 (${store.history[key].toLocaleString()}자)`;
+  setTimeout(() => btn.textContent = "오늘 잔디에 기록 저장", 1400);
+}
+
+function renderHeat() {
+  const goal = store.goal || 1500;
+  const grid = document.getElementById("heatGrid");
+  const today = new Date();
+  let html = "";
+  for (let i = 34; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    const val = store.history[iso] || 0;
+    let lv = "";
+    if (val >= goal) lv = "lv3";
+    else if (val >= goal * 0.5) lv = "lv2";
+    else if (val > 0) lv = "lv1";
+    html += `<div class="cell ${lv} ${i === 0 ? 'today' : ''}" title="${iso}: ${val.toLocaleString()}자">${d.getDate()}</div>`;
+  }
+  grid.innerHTML = html;
+
+  const todayVal = store.history[todayISO()] || 0;
+  const total = Object.values(store.history).reduce((a, b) => a + b, 0);
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    if ((store.history[iso] || 0) > 0) streak++;
+    else if (i > 0) break;
+  }
+  document.getElementById("todaySaved").textContent = todayVal.toLocaleString() + "자";
+  document.getElementById("totalSaved").textContent = total.toLocaleString() + "자";
+  document.getElementById("streakVal").textContent = streak + "일";
+}
+
+function downloadTxt() {
+  const blob = new Blob([document.getElementById("draft").value], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `draft-${todayISO()}.txt`;
+  a.click();
+}
+
+document.getElementById("draft").value = store.draft || "";
+document.getElementById("dailyGoal").value = store.goal || 1500;
+updateCount();
+renderHeat();
+</script>
+</body>
+</html>

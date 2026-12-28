@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>식당 · 1인 창업 메뉴 원가율 &amp; 배달 마진 계산기</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f6f4ef; --bg-d: #121519;
+    --card-l: #ffffff; --card-d: #1a1f26;
+    --sub-l: #efece3; --sub-d: #232a34;
+    --ink-l: #1c2026; --ink-d: #eff1f5;
+    --muted-l: #5e6673; --muted-d: #9aa3b2;
+    --border-l: #ddd7ca; --border-d: #2d3543;
+    --brand-l: #c4571c; --brand-d: #ee8952;
+    --ok-l: #1f7a4c; --ok-d: #48c98e;
+    --warn-l: #b77412; --warn-d: #f0b24a;
+    --risk-l: #c23535; --risk-d: #f26d6d;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l); --ok: var(--ok-l); --warn: var(--warn-l); --risk: var(--risk-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d); --ok: var(--ok-d); --warn: var(--warn-d); --risk: var(--risk-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+      --ok: light-dark(var(--ok-l), var(--ok-d));
+      --warn: light-dark(var(--warn-l), var(--warn-d));
+      --risk: light-dark(var(--risk-l), var(--risk-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 20px 16px 56px; container-type: inline-size; }
+  header {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+  h1 { margin: 0 0 4px; font-size: clamp(1.3rem, 1rem + 1.4vw, 1.7rem); }
+  header p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  label.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], input[type="number"] {
+    width: 100%; padding: 9px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 14px; font-family: inherit; font-variant-numeric: tabular-nums;
+  }
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: var(--sub); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+  }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 720px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; color: #fff; }
+  .pill.excellent { background: var(--ok); }
+  .pill.good { background: #2d7dd2; }
+  .pill.watch { background: var(--warn); }
+  .pill.risk { background: var(--risk); }
+  .btn {
+    background: var(--brand); color: #fff; border: 0; padding: 9px 16px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn.ghost { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+  .del { background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .del:hover { color: var(--risk); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:10px;"><a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none;">← 0원 미니앱 5종 허브</a></div>
+  <header>
+    <div class="kicker">0원 소상공인 · 자영업 미니앱</div>
+    <h1>식당 · 1인 창업 메뉴 원가율 &amp; 배달 마진 계산기</h1>
+    <p>식재료비, 포장비, 배달앱 수수료를 입력하면 메뉴별 원가율·개당 순마진·위험 등급과 목표 원가율 기준 적정 판매가를 즉시 계산합니다.</p>
+  </header>
+
+  <div class="kpi-row" aria-live="polite">
+    <div class="kpi"><div class="lbl">평균 식재료 원가율</div><div class="val" id="avgFood">-</div></div>
+    <div class="kpi"><div class="lbl">평균 총 변동비율</div><div class="val" id="avgVar">-</div></div>
+    <div class="kpi"><div class="lbl">평균 개당 순마진</div><div class="val" id="avgMargin">-</div></div>
+    <div class="kpi"><div class="lbl">주의 · 위험 메뉴 수</div><div class="val" id="riskCount">-</div></div>
+  </div>
+
+  <section class="card">
+    <h2>메뉴 추가</h2>
+    <div class="form-grid">
+      <div><label class="lbl" for="mName">메뉴명</label><input id="mName" type="text" placeholder="예: 돼지김치찌개" /></div>
+      <div><label class="lbl" for="mPrice">판매가 (원)</label><input id="mPrice" type="number" min="0" step="100" placeholder="10000" /></div>
+      <div><label class="lbl" for="mFood">식재료 원가 (원)</label><input id="mFood" type="number" min="0" step="50" placeholder="3200" /></div>
+      <div><label class="lbl" for="mPack">포장·용기비 (원)</label><input id="mPack" type="number" min="0" step="50" value="600" /></div>
+      <div><label class="lbl" for="mFeePct">배달·결제 수수료 (%)</label><input id="mFeePct" type="number" min="0" max="50" step="0.5" value="12.5" /></div>
+      <div><label class="lbl" for="mDeliv">배달비 업주부담 (원)</label><input id="mDeliv" type="number" min="0" step="100" value="1500" /></div>
+    </div>
+    <button type="button" class="btn" onclick="addMenu()">+ 메뉴 추가</button>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;">
+        목표 식재료 원가율: <output id="targetOut">30%</output>
+        <input id="targetPct" type="range" min="20" max="45" value="30" oninput="render()" />
+      </label>
+      <button type="button" class="btn ghost" onclick="exportCsv()">CSV 다운로드</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>메뉴명</th>
+            <th>판매가</th>
+            <th>식재료 원가율</th>
+            <th>총 변동비율</th>
+            <th>개당 순마진</th>
+            <th>등급</th>
+            <th>목표 적정가</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const KEY = "miniapp_margin_v1";
+let menus = JSON.parse(localStorage.getItem(KEY) || "null") || [
+  { name: "돼지김치찌개 정식", price: 10000, food: 3100, pack: 600, feePct: 12.5, deliv: 1500 },
+  { name: "수제 등심 돈까스", price: 12000, food: 4600, pack: 700, feePct: 12.5, deliv: 1500 },
+  { name: "아이스 아메리카노", price: 3500, food: 680, pack: 280, feePct: 9.8, deliv: 0 },
+  { name: "제육덮밥 특선", price: 11000, food: 4950, pack: 650, feePct: 12.5, deliv: 1500 }
+];
+
+function save() { localStorage.setItem(KEY, JSON.stringify(menus)); }
+
+function analyze(m, targetFoodPct) {
+  const fee = Math.round(m.price * (m.feePct / 100));
+  const totalVar = m.food + m.pack + fee + m.deliv;
+  const foodRatio = m.price > 0 ? (m.food / m.price) * 100 : 0;
+  const varRatio = m.price > 0 ? (totalVar / m.price) * 100 : 0;
+  const margin = m.price - totalVar;
+  let tier = "excellent", tierLabel = "우수";
+  if (foodRatio > 42 || margin < 1500) { tier = "risk"; tierLabel = "위험"; }
+  else if (foodRatio > 35) { tier = "watch"; tierLabel = "주의"; }
+  else if (foodRatio > 30) { tier = "good"; tierLabel = "양호"; }
+  const suggested = Math.ceil((m.food / (targetFoodPct / 100)) / 100) * 100;
+  return { foodRatio, varRatio, margin, tier, tierLabel, suggested };
+}
+
+function addMenu() {
+  const name = document.getElementById("mName").value.trim();
+  const price = Number(document.getElementById("mPrice").value) || 0;
+  const food = Number(document.getElementById("mFood").value) || 0;
+  const pack = Number(document.getElementById("mPack").value) || 0;
+  const feePct = Number(document.getElementById("mFeePct").value) || 0;
+  const deliv = Number(document.getElementById("mDeliv").value) || 0;
+  if (!name || price <= 0) return;
+  menus.push({ name, price, food, pack, feePct, deliv });
+  document.getElementById("mName").value = "";
+  document.getElementById("mPrice").value = "";
+  document.getElementById("mFood").value = "";
+  save(); render();
+}
+
+function delMenu(i) { menus.splice(i, 1); save(); render(); }
+
+function render() {
+  const target = Number(document.getElementById("targetPct").value);
+  document.getElementById("targetOut").textContent = target + "%";
+  const rows = menus.map(m => ({ m, r: analyze(m, target) }));
+
+  if (rows.length) {
+    const avgF = rows.reduce((s, x) => s + x.r.foodRatio, 0) / rows.length;
+    const avgV = rows.reduce((s, x) => s + x.r.varRatio, 0) / rows.length;
+    const avgM = rows.reduce((s, x) => s + x.r.margin, 0) / rows.length;
+    const rc = rows.filter(x => x.r.tier === "watch" || x.r.tier === "risk").length;
+    document.getElementById("avgFood").textContent = avgF.toFixed(1) + "%";
+    document.getElementById("avgVar").textContent = avgV.toFixed(1) + "%";
+    document.getElementById("avgMargin").textContent = Math.round(avgM).toLocaleString() + "원";
+    document.getElementById("riskCount").textContent = rc + "개";
+  }
+
+  document.getElementById("tbody").innerHTML = rows.map(({ m, r }, i) => `
+    <tr>
+      <td><strong>${m.name.replace(/</g, "&lt;")}</strong></td>
+      <td>${m.price.toLocaleString()}원</td>
+      <td>${r.foodRatio.toFixed(1)}%</td>
+      <td>${r.varRatio.toFixed(1)}%</td>
+      <td style="font-weight:700;color:${r.margin < 0 ? 'var(--risk)' : 'inherit'}">${r.margin.toLocaleString()}원</td>
+      <td><span class="pill ${r.tier}">${r.tierLabel}</span></td>
+      <td>${r.suggested.toLocaleString()}원</td>
+      <td><button type="button" class="del" onclick="delMenu(${i})" aria-label="삭제">✕</button></td>
+    </tr>
+  `).join("");
+}
+
+function exportCsv() {
+  const target = Number(document.getElementById("targetPct").value);
+  const header = "메뉴명,판매가,식재료원가,포장비,수수료율(%),업주배달비,식재료원가율(%),총변동비율(%),순마진(원),등급,목표적정가(원)\n";
+  const body = menus.map(m => {
+    const r = analyze(m, target);
+    return `"${m.name.replace(/"/g, '""')}",${m.price},${m.food},${m.pack},${m.feePct},${m.deliv},${r.foodRatio.toFixed(1)},${r.varRatio.toFixed(1)},${r.margin},${r.tierLabel},${r.suggested}`;
+  }).join("\n");
+  const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "menu-margin-report.csv";
+  a.click();
+}
+
+render();
+</script>
+</body>
+</html>

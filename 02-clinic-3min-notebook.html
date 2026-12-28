@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>3분 진료 질문지 &amp; 부모님 외래·복약 수첩</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f3f6f7; --bg-d: #11161b;
+    --card-l: #ffffff; --card-d: #19212a;
+    --sub-l: #e7eff2; --sub-d: #222d39;
+    --ink-l: #18222b; --ink-d: #edf2f6;
+    --muted-l: #566573; --muted-d: #96a6b5;
+    --border-l: #d4dfe5; --border-d: #2c3a48;
+    --brand-l: #1d6f8a; --brand-d: #5bb7d4;
+    --ok-l: #1e7c51; --ok-d: #48c98e;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l); --ok: var(--ok-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d); --ok: var(--ok-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+      --ok: light-dark(var(--ok-l), var(--ok-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 56px; container-type: inline-size; }
+  header {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 22px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+  h1 { margin: 0 0 4px; font-size: clamp(1.3rem, 1rem + 1.4vw, 1.7rem); }
+  header p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .dday-pill {
+    background: var(--sub); border: 1px solid var(--brand); color: var(--brand);
+    padding: 10px 16px; border-radius: 12px; text-align: center; min-width: 120px;
+  }
+  .dday-pill .d-lbl { font-size: 11.5px; font-weight: 700; }
+  .dday-pill .d-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @container (min-width: 720px) {
+    .grid { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+  }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  label.lbl { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], input[type="date"], input[type="number"], textarea {
+    width: 100%; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 14px; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 62px; }
+  .q-item {
+    display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px;
+  }
+  .q-item input[type="checkbox"] { margin-top: 10px; width: 18px; height: 18px; flex-shrink: 0; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .btn {
+    background: var(--brand); color: #fff; border: 0; padding: 9px 15px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn.ghost { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+  .med-list, .log-list { list-style: none; padding: 0; margin: 10px 0 0; }
+  .med-list li, .log-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); margin-bottom: 7px; font-size: 13.5px;
+  }
+  .med-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+  .med-done { text-decoration: line-through; color: var(--muted); }
+  .del-btn {
+    background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px;
+  }
+  .del-btn:hover { color: #d64545; }
+  .chart-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; margin-top: 10px;
+  }
+  .add-inline { display: flex; gap: 6px; }
+  @media print {
+    body { background: #fff; color: #000; }
+    .no-print { display: none !important; }
+    .card, header { border: 1px solid #999; box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:10px;"><a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none;">← 0원 미니앱 5종 허브</a></div>
+  <header>
+    <div>
+      <div class="kicker">0원 건강·보호자 미니앱 · 〈3분 진료, 왕복 여섯 시간〉 연계</div>
+      <h1>3분 진료 질문지 &amp; 부모님 외래·복약 수첩</h1>
+      <p>짧은 진료 시간 안에 꼭 물어야 할 질문 3줄, 혈압·혈당 기록, 복약 체크를 한 화면에 저장하고 진료실용으로 인쇄·공유하세요.</p>
+    </div>
+    <div class="dday-pill">
+      <div class="d-lbl">다음 외래까지</div>
+      <div class="d-val" id="ddayVal">D-?</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 기본 외래 정보 &amp; 3분 진료 핵심 질문지</h2>
+      <div class="row-3">
+        <div><label class="lbl" for="pName">환자 이름</label><input id="pName" type="text" placeholder="예: 아버지" oninput="save()" /></div>
+        <div><label class="lbl" for="hospital">병원 · 진료과</label><input id="hospital" type="text" placeholder="예: 서울 대형병원 소화기내과" oninput="save()" /></div>
+        <div><label class="lbl" for="nextDate">다음 외래 예약일</label><input id="nextDate" type="date" onchange="save()" /></div>
+      </div>
+
+      <div style="margin:12px 0;">
+        <label class="lbl" for="symptomMemo">최근 증상 · 특이사항 (식사량, 통증, 수면, 부작용)</label>
+        <textarea id="symptomMemo" placeholder="예: 저녁 식사 후 속쓰림 주 2회, 최근 2주간 체중 0.8kg 감소" oninput="save()"></textarea>
+      </div>
+
+      <label class="lbl">의사 선생님께 꼭 물어볼 질문 (진료 중 체크)</label>
+      <div class="q-item"><input type="checkbox" id="qc0" onchange="save()" /><input type="text" id="q0" placeholder="질문 1: 예) 이번 혈액검사 수치 변화가 괜찮은가요?" oninput="save()" /></div>
+      <div class="q-item"><input type="checkbox" id="qc1" onchange="save()" /><input type="text" id="q1" placeholder="질문 2: 예) 현재 약 용량을 줄이거나 바꿔야 할까요?" oninput="save()" /></div>
+      <div class="q-item"><input type="checkbox" id="qc2" onchange="save()" /><input type="text" id="q2" placeholder="질문 3: 예) 다음 검사 전 피해야 할 음식·약이 있나요?" oninput="save()" /></div>
+
+      <div class="btn-row no-print">
+        <button type="button" class="btn" id="copyBtn" onclick="copySummary()">진료실 요약 카톡 복사</button>
+        <button type="button" class="btn ghost" onclick="window.print()">진료실용 1장 인쇄</button>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <section class="card">
+        <h2>2. 오늘의 복약 체크 (<span id="medProg">0/0</span>)</h2>
+        <div class="add-inline no-print">
+          <input id="medInput" type="text" placeholder="예: 아침 식후 혈압약 1정" onkeydown="if(event.key==='Enter')addMed()" />
+          <button type="button" class="btn" onclick="addMed()">추가</button>
+        </div>
+        <ul class="med-list" id="medList"></ul>
+      </section>
+
+      <section class="card">
+        <h2>3. 혈압 · 혈당 · 체중 수첩</h2>
+        <div class="row-3 no-print">
+          <div><label class="lbl" for="bpSys">수축기 혈압</label><input id="bpSys" type="number" placeholder="125" /></div>
+          <div><label class="lbl" for="bpDia">이완기 혈압</label><input id="bpDia" type="number" placeholder="80" /></div>
+          <div><label class="lbl" for="sugar">공복혈당</label><input id="sugar" type="number" placeholder="102" /></div>
+        </div>
+        <button type="button" class="btn no-print" style="width:100%;" onclick="addVital()">오늘 수치 기록하기</button>
+        <div class="chart-box" id="vitalChart"></div>
+        <ul class="log-list" id="vitalList"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "miniapp_clinic_v1";
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const defaultDate = () => {
+  const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10);
+};
+
+let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  pName: "아버지",
+  hospital: "서울 상급종합병원 내과",
+  nextDate: defaultDate(),
+  symptomMemo: "새벽 기상 시 어지럼증 1회, 보리차 섭취 양호, 식사량 평소 80% 유지",
+  questions: [
+    { done: false, text: "지난달 대비 혈액검사(간·신장 수치) 변화가 괜찮은가요?" },
+    { done: false, text: "아침 혈압약 복용 후 어지러울 때 대처 방법을 알려주세요." },
+    { done: false, text: "지역 협력병원에서 중간 혈액검사만 받아도 될까요?" }
+  ],
+  meds: [
+    { done: true, text: "아침 식후 30분 · 혈압약 + 위장보호제" },
+    { done: false, text: "저녁 식후 30분 · 고지혈증약 1정" }
+  ],
+  vitals: [
+    { date: "12-20", sys: 134, dia: 84, sugar: 112 },
+    { date: "12-23", sys: 128, dia: 82, sugar: 106 },
+    { date: "12-26", sys: 124, dia: 78, sugar: 101 }
+  ]
+};
+
+function hydrate() {
+  document.getElementById("pName").value = state.pName;
+  document.getElementById("hospital").value = state.hospital;
+  document.getElementById("nextDate").value = state.nextDate;
+  document.getElementById("symptomMemo").value = state.symptomMemo;
+  state.questions.forEach((q, i) => {
+    document.getElementById("q" + i).value = q.text;
+    document.getElementById("qc" + i).checked = q.done;
+  });
+  updateDday();
+  renderMeds();
+  renderVitals();
+}
+
+function updateDday() {
+  const nd = document.getElementById("nextDate").value;
+  if (!nd) { document.getElementById("ddayVal").textContent = "미정"; return; }
+  const diff = Math.ceil((new Date(nd + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000);
+  document.getElementById("ddayVal").textContent = diff === 0 ? "D-DAY" : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
+}
+
+function save() {
+  state.pName = document.getElementById("pName").value;
+  state.hospital = document.getElementById("hospital").value;
+  state.nextDate = document.getElementById("nextDate").value;
+  state.symptomMemo = document.getElementById("symptomMemo").value;
+  state.questions = [0, 1, 2].map(i => ({
+    done: document.getElementById("qc" + i).checked,
+    text: document.getElementById("q" + i).value
+  }));
+  localStorage.setItem(KEY, JSON.stringify(state));
+  updateDday();
+}
+
+function renderMeds() {
+  const ul = document.getElementById("medList");
+  const doneCnt = state.meds.filter(m => m.done).length;
+  document.getElementById("medProg").textContent = `${doneCnt}/${state.meds.length}`;
+  ul.innerHTML = state.meds.map((m, i) => `
+    <li>
+      <label class="${m.done ? "med-done" : ""}">
+        <input type="checkbox" ${m.done ? "checked" : ""} onchange="toggleMed(${i})" />
+        <span>${m.text.replace(/</g, "&lt;")}</span>
+      </label>
+      <button type="button" class="del-btn no-print" onclick="delMed(${i})" aria-label="삭제">✕</button>
+    </li>
+  `).join("");
+}
+
+function addMed() {
+  const inp = document.getElementById("medInput");
+  const v = inp.value.trim();
+  if (!v) return;
+  state.meds.push({ done: false, text: v });
+  inp.value = "";
+  localStorage.setItem(KEY, JSON.stringify(state));
+  renderMeds();
+}
+function toggleMed(i) { state.meds[i].done = !state.meds[i].done; localStorage.setItem(KEY, JSON.stringify(state)); renderMeds(); }
+function delMed(i) { state.meds.splice(i, 1); localStorage.setItem(KEY, JSON.stringify(state)); renderMeds(); }
+
+function addVital() {
+  const sys = Number(document.getElementById("bpSys").value);
+  const dia = Number(document.getElementById("bpDia").value);
+  const sugar = Number(document.getElementById("sugar").value) || 0;
+  if (!sys || !dia) return;
+  state.vitals.push({ date: todayStr().slice(5), sys, dia, sugar });
+  if (state.vitals.length > 10) state.vitals.shift();
+  document.getElementById("bpSys").value = "";
+  document.getElementById("bpDia").value = "";
+  document.getElementById("sugar").value = "";
+  localStorage.setItem(KEY, JSON.stringify(state));
+  renderVitals();
+}
+function delVital(i) { state.vitals.splice(i, 1); localStorage.setItem(KEY, JSON.stringify(state)); renderVitals(); }
+
+function renderVitals() {
+  const ul = document.getElementById("vitalList");
+  ul.innerHTML = [...state.vitals].reverse().map((v, revIdx) => {
+    const idx = state.vitals.length - 1 - revIdx;
+    return `<li>
+      <span><strong>${v.date}</strong> · 혈압 ${v.sys}/${v.dia} mmHg${v.sugar ? ` · 혈당 ${v.sugar}` : ""}</span>
+      <button type="button" class="del-btn no-print" onclick="delVital(${idx})">✕</button>
+    </li>`;
+  }).join("");
+
+  const box = document.getElementById("vitalChart");
+  if (state.vitals.length < 2) {
+    box.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;">수치를 2건 이상 기록하면 수축기 혈압 추세 그래프가 표시됩니다.</div>`;
+    return;
+  }
+  const w = 320, h = 92, pad = 20;
+  const vals = state.vitals.map(v => v.sys);
+  const minV = Math.min(...vals, 100) - 5, maxV = Math.max(...vals, 150) + 5;
+  const pts = state.vitals.map((v, i) => {
+    const x = pad + (i / (state.vitals.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((v.sys - minV) / (maxV - minV)) * (h - pad * 2);
+    return { x, y, v };
+  });
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  box.innerHTML = `
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">수축기 혈압 추세 (mmHg)</div>
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+      <polyline fill="none" stroke="var(--brand)" stroke-width="2.5" points="${poly}" />
+      ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.8" fill="var(--brand)" /><text x="${p.x}" y="${p.y - 7}" text-anchor="middle" font-size="10" fill="currentColor">${p.v.sys}</text>`).join("")}
+    </svg>
+  `;
+}
+
+function copySummary() {
+  const qs = state.questions.filter(q => q.text.trim()).map((q, i) => `${i + 1}. ${q.text}`).join("\n");
+  const lastV = state.vitals[state.vitals.length - 1];
+  const vLine = lastV ? `최근 수치(${lastV.date}): 혈압 ${lastV.sys}/${lastV.dia}${lastV.sugar ? `, 혈당 ${lastV.sugar}` : ""}` : "";
+  const txt = `[3분 진료 요약]\n환자: ${state.pName} | 병원: ${state.hospital}\n다음 외래: ${state.nextDate} (${document.getElementById("ddayVal").textContent})\n증상 메모: ${state.symptomMemo}\n${vLine}\n\n[꼭 물어볼 질문]\n${qs}`;
+  const btn = document.getElementById("copyBtn");
+  navigator.clipboard.writeText(txt).then(() => {
+    btn.textContent = "카톡용 요약 복사됨!";
+    setTimeout(() => btn.textContent = "진료실 요약 카톡 복사", 1400);
+  });
+}
+
+hydrate();
+</script>
+</body>
+</html>

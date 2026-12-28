@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>전세·월세 보증금 안전 &amp; 경매 배당 계산기</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f5f3ee; --bg-d: #12151b;
+    --card-l: #ffffff; --card-d: #1a1f28;
+    --sub-l: #ede9e0; --sub-d: #232a36;
+    --ink-l: #1a1e26; --ink-d: #eef0f4;
+    --muted-l: #5e6573; --muted-d: #9aa3b2;
+    --border-l: #dcd6ca; --border-d: #2e3646;
+    --brand-l: #b83b2e; --brand-d: #e57263;
+    --ok-l: #1f7a4c; --ok-d: #45c486;
+    --warn-l: #b76e11; --warn-d: #f0ab48;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l); --ok: var(--ok-l); --warn: var(--warn-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d); --ok: var(--ok-d); --warn: var(--warn-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+      --ok: light-dark(var(--ok-l), var(--ok-d));
+      --warn: light-dark(var(--warn-l), var(--warn-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 56px; container-type: inline-size; }
+  header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+  }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--brand); letter-spacing: 0.06em; margin-bottom: 4px; }
+  h1 { margin: 0 0 6px; font-size: clamp(1.3rem, 1rem + 1.5vw, 1.75rem); }
+  header p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @container (min-width: 720px) {
+    .grid { grid-template-columns: 1fr 1.08fr; align-items: start; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  h2 { margin: 0 0 14px; font-size: 16px; }
+  .field { margin-bottom: 13px; }
+  .field label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 600; margin-bottom: 5px;
+  }
+  .field small { color: var(--muted); font-weight: 400; }
+  input[type="number"], select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 15px; font-family: inherit; font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] { width: 100%; cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip {
+    background: var(--sub); color: var(--ink); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 99px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .chip:hover { border-color: var(--brand); color: var(--brand); }
+  .status-banner {
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+    border: 1px solid var(--border); background: var(--sub);
+  }
+  .status-banner.safe { border-color: var(--ok); }
+  .status-banner.warn { border-color: var(--warn); }
+  .status-banner.risk { border-color: var(--brand); }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 6px;
+  }
+  .badge.safe { background: var(--ok); }
+  .badge.warn { background: var(--warn); }
+  .badge.risk { background: var(--brand); }
+  .big-num { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 16px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .stack-bar {
+    height: 16px; border-radius: 99px; overflow: hidden; display: flex;
+    background: var(--sub); margin: 10px 0 8px; border: 1px solid var(--border);
+  }
+  .seg-priority { background: var(--ok); }
+  .seg-rest { background: #3b82f6; }
+  .seg-loss { background: var(--brand); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .legend span::before {
+    content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle;
+  }
+  .lg-p::before { background: var(--ok); }
+  .lg-r::before { background: #3b82f6; }
+  .lg-l::before { background: var(--brand); }
+  .checklist { list-style: none; padding: 0; margin: 0; }
+  .checklist li { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  .checklist li:last-child { border-bottom: 0; }
+  .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .checklist input { margin-top: 3px; width: 17px; height: 17px; flex-shrink: 0; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn {
+    background: var(--brand); color: #fff; border: 0; padding: 10px 16px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn.ghost { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:10px;"><a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none;">← 0원 미니앱 5종 허브</a></div>
+  <header>
+    <div class="kicker">0원 생활경제 미니앱 · 〈보증금 삼천, 이사 견적 두 장〉 연계</div>
+    <h1>전세·월세 보증금 안전 &amp; 경매 배당 계산기</h1>
+    <p>등기부등본(700원)의 근저당과 내 보증금만 입력하면 깡통전세 위험도, 소액임차인 최우선변제 가능액, 예상 배당액을 즉시 계산합니다.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 건물 · 보증금 정보 입력 (단위: 만 원)</h2>
+      <div class="presets" aria-label="예시 불러오기">
+        <button type="button" class="chip" onclick="loadPreset('haesol302')">해솔빌라 302호 (보증금 3천)</button>
+        <button type="button" class="chip" onclick="loadPreset('haesol201')">해솔빌라 201호 (전세 1.2억)</button>
+        <button type="button" class="chip" onclick="loadPreset('seoulSafe')">서울 안심 원룸 (근저당 0)</button>
+      </div>
+
+      <div class="field">
+        <label for="region">지역 (최우선변제 기준) <small>2023.2.21 개정 기준</small></label>
+        <select id="region" onchange="calc()">
+          <option value="seoul">서울특별시 (보증금 16,500만 이하 → 최대 5,500만)</option>
+          <option value="metro" selected>수도권 과밀억제·세종·용인·화성·김포 (14,500만 이하 → 최대 4,800만)</option>
+          <option value="city">광역시·안산·광주·파주·이천·평택 (8,500만 이하 → 최대 2,800만)</option>
+          <option value="other">그 밖의 지역 (7,500만 이하 → 최대 2,500만)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="price">건물 추정 시세 <small>만원</small></label>
+        <input id="price" type="number" min="0" step="100" value="64000" oninput="calc()" />
+      </div>
+      <div class="field">
+        <label for="mortgage">선순위 근저당 채권최고액 (을구) <small>만원</small></label>
+        <input id="mortgage" type="number" min="0" step="100" value="42000" oninput="calc()" />
+      </div>
+      <div class="field">
+        <label for="priorTenants">선순위 세입자 보증금 합계 <small>다가구 필수, 만원</small></label>
+        <input id="priorTenants" type="number" min="0" step="100" value="4000" oninput="calc()" />
+      </div>
+      <div class="field">
+        <label for="deposit">내 보증금 <small>만원</small></label>
+        <input id="deposit" type="number" min="0" step="100" value="3000" oninput="calc()" />
+      </div>
+      <div class="field">
+        <label for="bidRate">예상 경매 낙찰가율 <output id="bidRateOut">78%</output></label>
+        <input id="bidRate" type="range" min="55" max="95" value="78" oninput="calc()" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label style="justify-content:flex-start;gap:8px;cursor:pointer;">
+          <input id="hasPriority" type="checkbox" checked onchange="calc()" />
+          <span>전입신고 + 확정일자 + 실제 점유 완료 (대항력·우선변제권 충족)</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <h2>2. 안전도 &amp; 예상 경매 배당 분석</h2>
+      <div id="banner" class="status-banner">
+        <span id="gradeBadge" class="badge">분석 중</span>
+        <div class="big-num" id="recoverTotal">-</div>
+        <div id="gradeDesc" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">위험부담률 (근저당+보증금/시세)</div><div class="val" id="ltvVal">-</div></div>
+        <div class="kpi"><div class="lbl">예상 경매 배당가능액</div><div class="val" id="poolVal">-</div></div>
+        <div class="kpi"><div class="lbl">소액임차인 최우선변제 예상</div><div class="val" id="topVal">-</div></div>
+        <div class="kpi"><div class="lbl">미배당 위험 금액</div><div class="val" id="lossVal">-</div></div>
+      </div>
+
+      <div style="font-size:12.5px;font-weight:700;">내 보증금 회수 구조</div>
+      <div class="stack-bar" id="stackBar"></div>
+      <div class="legend">
+        <span class="lg-p">최우선변제</span>
+        <span class="lg-r">확정일자 잔여 배당</span>
+        <span class="lg-l">미배당 위험</span>
+      </div>
+
+      <h2 style="margin-top:18px;">3. 계약 전 700원 등기부 체크리스트 (<span id="chkCount">0/7</span>)</h2>
+      <ul class="checklist" id="checklist"></ul>
+
+      <div class="btn-row">
+        <button type="button" class="btn" id="copyBtn" onclick="copyReport()">분석 결과 복사</button>
+        <button type="button" class="btn ghost" onclick="resetChecks()">체크 초기화</button>
+      </div>
+      <p class="note">※ 본 계산기는 참고용 시뮬레이션입니다. 실제 최우선변제 한도는 <strong>최초 선순위 담보물권(근저당) 설정 시점</strong>의 시행령 기준이 적용되며, 경매 집행비용과 당해세·다수 소액임차인 안분배당(주택가액의 1/2 한도)에 따라 달라질 수 있습니다.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+const REGIONS = {
+  seoul: { name: "서울특별시", limit: 16500, cap: 5500 },
+  metro: { name: "수도권 과밀억제·용인·화성·김포 등", limit: 14500, cap: 4800 },
+  city:  { name: "광역시·안산·파주·평택 등", limit: 8500, cap: 2800 },
+  other: { name: "그 밖의 지역", limit: 7500, cap: 2500 }
+};
+
+const CHECK_ITEMS = [
+  "인터넷등기소(700원)로 당일 등기부등본 직접 열람 (갑구 압류·가압류·신탁 확인)",
+  "을구 근저당 채권최고액 확인 및 설정일자 기준 소액임차인 한도 확인",
+  "다가구주택인 경우 주민센터 확정일자 부여현황·전입세대열람 확인",
+  "임대인 국세·지방세 완납증명서 확인 또는 미납국세 열람 동의",
+  "건축물대장 위반건축물(불법 증축·근생빌라) 여부 확인",
+  "공인중개사 공제증서(보증보험) 사본 및 대표자 신분 확인",
+  "잔금 당일 전입신고 + 확정일자 + 등기변동 알림 서비스 신청"
+];
+
+const LS_KEY = "miniapp_jeonse_v1";
+let checks = JSON.parse(localStorage.getItem(LS_KEY + "_chk") || "[]");
+
+function fmt(man) {
+  const n = Math.round(man);
+  if (n >= 10000) {
+    const eok = Math.floor(n / 10000);
+    const rem = n % 10000;
+    return rem ? `${eok}억 ${rem.toLocaleString()}만 원` : `${eok}억 원`;
+  }
+  return `${n.toLocaleString()}만 원`;
+}
+
+function loadPreset(key) {
+  const map = {
+    haesol302: { region: "other", price: 64000, mortgage: 42000, prior: 4000, deposit: 3000, bid: 80 },
+    haesol201: { region: "other", price: 64000, mortgage: 42000, prior: 9000, deposit: 12000, bid: 80 },
+    seoulSafe: { region: "seoul", price: 45000, mortgage: 0, prior: 0, deposit: 5000, bid: 80 }
+  };
+  const p = map[key];
+  document.getElementById("region").value = p.region;
+  document.getElementById("price").value = p.price;
+  document.getElementById("mortgage").value = p.mortgage;
+  document.getElementById("priorTenants").value = p.prior;
+  document.getElementById("deposit").value = p.deposit;
+  document.getElementById("bidRate").value = p.bid;
+  calc();
+}
+
+let lastSummary = "";
+
+function calc() {
+  const r = REGIONS[document.getElementById("region").value];
+  const price = Math.max(0, Number(document.getElementById("price").value) || 0);
+  const mortgage = Math.max(0, Number(document.getElementById("mortgage").value) || 0);
+  const prior = Math.max(0, Number(document.getElementById("priorTenants").value) || 0);
+  const deposit = Math.max(0, Number(document.getElementById("deposit").value) || 0);
+  const bidRate = Number(document.getElementById("bidRate").value);
+  const hasPriority = document.getElementById("hasPriority").checked;
+  document.getElementById("bidRateOut").textContent = bidRate + "%";
+
+  const auctionPrice = Math.round(price * (bidRate / 100));
+  const execCost = Math.round(auctionPrice * 0.012); // 약 1.2% 집행비용 가정
+  const pool = Math.max(0, auctionPrice - execCost);
+
+  // 최우선변제 가능액 (보증금 <= 기준한도 & 대항력 충족 & 낙찰가의 1/2 한도)
+  let topPay = 0;
+  if (hasPriority && deposit > 0 && deposit <= r.limit) {
+    topPay = Math.min(deposit, r.cap, Math.floor(pool * 0.5));
+  }
+
+  // 남은 배당 풀에서 선순위(근저당 실제채권 약 85% 가정 + 선순위 세입자) 차감 후 잔여 배당
+  const actualMortgage = Math.round(mortgage * 0.9);
+  const remainingAfterSenior = Math.max(0, pool - topPay - actualMortgage - prior);
+  const restNeed = Math.max(0, deposit - topPay);
+  const restPay = hasPriority ? Math.min(restNeed, remainingAfterSenior) : 0;
+  const recover = topPay + restPay;
+  const loss = Math.max(0, deposit - recover);
+  const ltv = price > 0 ? ((mortgage + prior + deposit) / price) * 100 : 0;
+
+  const banner = document.getElementById("banner");
+  const badge = document.getElementById("gradeBadge");
+  let grade = "safe", label = "안전 구간", desc = "예상 경매 낙찰가 기준 보증금 전액 회수 가능성이 높습니다.";
+  if (deposit === 0) {
+    grade = "safe"; label = "입력 대기"; desc = "보증금과 시세를 입력해 주세요.";
+  } else if (loss > 0 || ltv >= 80) {
+    grade = "risk"; label = "위험 구간";
+    desc = loss > 0
+      ? `예상 낙찰가(${bidRate}%) 기준 약 ${fmt(loss)} 미배당 위험이 있습니다. 전세보증보험·계약 조건을 재검토하세요.`
+      : `시세 대비 선순위+보증금 비율이 ${ltv.toFixed(1)}%로 높습니다. 유찰 시 손실 위험을 주의하세요.`;
+  } else if (ltv >= 65) {
+    grade = "warn"; label = "주의 구간";
+    desc = `현재 조건에서는 전액 회수 예상이나, 부담률(${ltv.toFixed(1)}%)이 높아 추가 유찰과 체납 세금을 반드시 확인하세요.`;
+  }
+
+  banner.className = "status-banner " + grade;
+  badge.className = "badge " + grade;
+  badge.textContent = label;
+  document.getElementById("recoverTotal").textContent = deposit > 0 ? `예상 회수 ${fmt(recover)} / ${fmt(deposit)}` : "-";
+  document.getElementById("gradeDesc").textContent = desc;
+  document.getElementById("ltvVal").textContent = price > 0 ? ltv.toFixed(1) + "%" : "-";
+  document.getElementById("poolVal").textContent = fmt(pool);
+  document.getElementById("topVal").textContent = fmt(topPay);
+  document.getElementById("lossVal").textContent = fmt(loss);
+
+  const pPct = deposit > 0 ? (topPay / deposit) * 100 : 0;
+  const rPct = deposit > 0 ? (restPay / deposit) * 100 : 0;
+  const lPct = Math.max(0, 100 - pPct - rPct);
+  document.getElementById("stackBar").innerHTML = `
+    <div class="seg-priority" style="width:${pPct.toFixed(1)}%"></div>
+    <div class="seg-rest" style="width:${rPct.toFixed(1)}%"></div>
+    <div class="seg-loss" style="width:${lPct.toFixed(1)}%"></div>
+  `;
+
+  lastSummary = `[보증금 안전 진단 - ${label}]\n지역: ${r.name}\n시세 ${fmt(price)} / 근저당 ${fmt(mortgage)} / 선순위 ${fmt(prior)} / 내 보증금 ${fmt(deposit)}\n위험부담률: ${ltv.toFixed(1)}% (낙찰가율 ${bidRate}% 기준)\n예상 회수액: ${fmt(recover)} (최우선변제 ${fmt(topPay)} + 잔여배당 ${fmt(restPay)})\n미배당 위험: ${fmt(loss)}`;
+}
+
+function renderChecks() {
+  const ul = document.getElementById("checklist");
+  ul.innerHTML = CHECK_ITEMS.map((txt, i) => `
+    <li><label>
+      <input type="checkbox" ${checks.includes(i) ? "checked" : ""} onchange="toggleCheck(${i})" />
+      <span>${txt}</span>
+    </label></li>
+  `).join("");
+  document.getElementById("chkCount").textContent = `${checks.length}/${CHECK_ITEMS.length}`;
+}
+
+function toggleCheck(i) {
+  if (checks.includes(i)) checks = checks.filter(x => x !== i);
+  else checks.push(i);
+  localStorage.setItem(LS_KEY + "_chk", JSON.stringify(checks));
+  renderChecks();
+}
+function resetChecks() {
+  checks = [];
+  localStorage.removeItem(LS_KEY + "_chk");
+  renderChecks();
+}
+function copyReport() {
+  const btn = document.getElementById("copyBtn");
+  navigator.clipboard.writeText(lastSummary).then(() => {
+    btn.textContent = "복사 완료!";
+    setTimeout(() => btn.textContent = "분석 결과 복사", 1400);
+  });
+}
+
+renderChecks();
+calc();
+</script>
+</body>
+</html>

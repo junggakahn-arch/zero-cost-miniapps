@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>더치페이 1초 정산기 (술 · 차수 분리 정산)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f4f5f8; --bg-d: #11141a;
+    --card-l: #ffffff; --card-d: #191e27;
+    --sub-l: #eaedf4; --sub-d: #222936;
+    --ink-l: #191f2b; --ink-d: #eef1f7;
+    --muted-l: #5e6678; --muted-d: #9aa3b5;
+    --border-l: #d9dfe9; --border-d: #2c3546;
+    --brand-l: #2b5ce6; --brand-d: #6e95ff;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 56px; container-type: inline-size; }
+  header {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+  h1 { margin: 0 0 4px; font-size: clamp(1.3rem, 1rem + 1.4vw, 1.7rem); }
+  header p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @container (min-width: 720px) {
+    .grid { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+  }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  .add-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 14px; font-family: inherit; font-variant-numeric: tabular-nums;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--sub); border: 1px solid var(--border); padding: 5px 10px;
+    border-radius: 99px; font-size: 13px;
+  }
+  .chip button { background: transparent; border: 0; color: var(--muted); cursor: pointer; padding: 0; font-size: 13px; }
+  .round-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px; margin-bottom: 10px;
+  }
+  .round-top { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 8px; margin-bottom: 10px; }
+  .who-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+  .who-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .btn {
+    background: var(--brand); color: #fff; border: 0; padding: 9px 14px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    white-space: nowrap;
+  }
+  .btn.ghost { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+  .del { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 0 10px; cursor: pointer; }
+  .result-list { list-style: none; padding: 0; margin: 0 0 14px; }
+  .result-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 14.5px;
+  }
+  .result-list li strong { font-variant-numeric: tabular-nums; font-size: 16px; color: var(--brand); }
+  .msg-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px; white-space: pre-wrap; font-size: 13px; line-height: 1.65; margin-bottom: 12px;
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:10px;"><a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none;">← 0원 미니앱 5종 허브</a></div>
+  <header>
+    <div class="kicker">0원 모임·공유 미니앱</div>
+    <h1>더치페이 1초 정산기 (술 · 차수 분리)</h1>
+    <p>1차 식사, 술값 별도, 2차 카페 참여 인원만 체크하면 1인당 금액과 카카오톡 복붙용 정산표를 1초 만에 만들어 드립니다.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 참여 멤버</h2>
+      <div class="add-row">
+        <input id="memberInp" type="text" placeholder="이름 입력 (예: 지훈)" onkeydown="if(event.key==='Enter')addMember()" />
+        <button type="button" class="btn" onclick="addMember()">추가</button>
+      </div>
+      <div class="chips" id="memberChips"></div>
+
+      <h2>2. 지출 항목 (차수 · 술값 분리)</h2>
+      <div id="roundsBox"></div>
+      <button type="button" class="btn ghost" style="width:100%;" onclick="addRound()">+ 지출 항목 추가 (2차·술값 등)</button>
+    </section>
+
+    <section class="card" aria-live="polite">
+      <h2>3. 1인당 정산 결과</h2>
+      <div class="row-2">
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">반올림 단위</label>
+          <select id="roundUnit" onchange="calc()">
+            <option value="1">1원 단위 (정확히)</option>
+            <option value="10">10원 올림</option>
+            <option value="100" selected>100원 올림</option>
+            <option value="1000">1,000원 올림</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">총무 입금 계좌 (선택)</label>
+          <input id="bankInfo" type="text" placeholder="예: 카카오뱅크 3333-01-..." oninput="saveBank()" />
+        </div>
+      </div>
+
+      <ul class="result-list" id="resList"></ul>
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">카카오톡 복붙용 정산 메시지</div>
+      <div class="msg-box" id="kakaoMsg"></div>
+      <button type="button" class="btn" id="copyBtn" style="width:100%;" onclick="copyMsg()">카카오톡 정산표 복사</button>
+    </section>
+  </div>
+</div>
+
+<script>
+const KEY = "miniapp_dutch_v1";
+let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  members: ["하진", "민수", "지연", "서준"],
+  bank: "",
+  rounds: [
+    { title: "1차 국밥·머릿고기", amount: 64000, who: [0, 1, 2, 3] },
+    { title: "1차 소주 2병 (음주자만)", amount: 10000, who: [0, 1, 3] },
+    { title: "2차 카페", amount: 18400, who: [0, 2, 3] }
+  ]
+};
+
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function saveBank() { state.bank = document.getElementById("bankInfo").value; save(); calc(); }
+
+function renderMembers() {
+  document.getElementById("memberChips").innerHTML = state.members.map((m, i) => `
+    <span class="chip">${m.replace(/</g, "&lt;")}
+      ${state.members.length > 1 ? `<button type="button" onclick="delMember(${i})" aria-label="삭제">✕</button>` : ""}
+    </span>
+  `).join("");
+}
+
+function addMember() {
+  const inp = document.getElementById("memberInp");
+  const name = inp.value.trim();
+  if (!name) return;
+  const idx = state.members.length;
+  state.members.push(name);
+  state.rounds.forEach(r => r.who.push(idx));
+  inp.value = "";
+  save(); renderAll();
+}
+
+function delMember(i) {
+  state.members.splice(i, 1);
+  state.rounds.forEach(r => {
+    r.who = r.who.filter(x => x !== i).map(x => x > i ? x - 1 : x);
+  });
+  save(); renderAll();
+}
+
+function renderRounds() {
+  document.getElementById("roundsBox").innerHTML = state.rounds.map((r, ri) => `
+    <div class="round-box">
+      <div class="round-top">
+        <input type="text" value="${r.title.replace(/"/g, "&quot;")}" placeholder="항목명" oninput="updRound(${ri}, 'title', this.value)" />
+        <input type="number" min="0" step="100" value="${r.amount}" placeholder="금액(원)" oninput="updRound(${ri}, 'amount', Number(this.value)||0)" />
+        <button type="button" class="del" onclick="delRound(${ri})" aria-label="항목 삭제">✕</button>
+      </div>
+      <div class="who-row">
+        ${state.members.map((m, mi) => `
+          <label>
+            <input type="checkbox" ${r.who.includes(mi) ? "checked" : ""} onchange="toggleWho(${ri}, ${mi})" />
+            <span>${m.replace(/</g, "&lt;")}</span>
+          </label>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function addRound() {
+  state.rounds.push({ title: `${state.rounds.length + 1}차 추가 항목`, amount: 0, who: state.members.map((_, i) => i) });
+  save(); renderAll();
+}
+function delRound(ri) { state.rounds.splice(ri, 1); save(); renderAll(); }
+function updRound(ri, key, val) { state.rounds[ri][key] = val; save(); calc(); }
+function toggleWho(ri, mi) {
+  const arr = state.rounds[ri].who;
+  if (arr.includes(mi)) state.rounds[ri].who = arr.filter(x => x !== mi);
+  else arr.push(mi);
+  save(); calc();
+}
+
+let msgText = "";
+
+function calc() {
+  const unit = Number(document.getElementById("roundUnit").value) || 1;
+  const totals = state.members.map(() => 0);
+  let grandTotal = 0;
+
+  state.rounds.forEach(r => {
+    const amt = Math.max(0, Number(r.amount) || 0);
+    grandTotal += amt;
+    if (r.who.length > 0 && amt > 0) {
+      const share = amt / r.who.length;
+      r.who.forEach(mi => { if (totals[mi] !== undefined) totals[mi] += share; });
+    }
+  });
+
+  const rounded = totals.map(v => unit > 1 ? Math.ceil(v / unit) * unit : Math.round(v));
+  const collected = rounded.reduce((a, b) => a + b, 0);
+
+  document.getElementById("resList").innerHTML = state.members.map((m, i) => `
+    <li><span>${m.replace(/</g, "&lt;")}</span><strong>${rounded[i].toLocaleString()}원</strong></li>
+  `).join("") + `<li style="background:var(--sub);border-radius:8px;border:0;margin-top:6px;">
+    <span>총 지출 ${grandTotal.toLocaleString()}원</span>
+    <span>정산 합계 ${collected.toLocaleString()}원</span>
+  </li>`;
+
+  const lines = [
+    `[모임 정산 안내 · 총 ${grandTotal.toLocaleString()}원]`,
+    ...state.rounds.filter(r => r.amount > 0).map(r => `· ${r.title}: ${r.amount.toLocaleString()}원 (${r.who.length}명)`),
+    "",
+    "[1인당 입금액]",
+    ...state.members.map((m, i) => `• ${m}: ${rounded[i].toLocaleString()}원`)
+  ];
+  if (state.bank.trim()) lines.push("", `입금 계좌: ${state.bank.trim()}`);
+  msgText = lines.join("\n");
+  document.getElementById("kakaoMsg").textContent = msgText;
+}
+
+function copyMsg() {
+  const btn = document.getElementById("copyBtn");
+  navigator.clipboard.writeText(msgText).then(() => {
+    btn.textContent = "복사 완료! 카톡에 붙여넣으세요";
+    setTimeout(() => btn.textContent = "카카오톡 정산표 복사", 1500);
+  });
+}
+
+function renderAll() {
+  document.getElementById("bankInfo").value = state.bank || "";
+  renderMembers();
+  renderRounds();
+  calc();
+}
+renderAll();
+</script>
+</body>
+</html>
